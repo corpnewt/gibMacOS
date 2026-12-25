@@ -722,9 +722,13 @@ class gibMacOS:
                 return
             self.download_prod(self.mac_prods[menu-1], dmg)
 
+    def version_key(self, version):
+        # Compare versions by their numbers - as text, 14.8.9 sorts above 14.8.10
+        return tuple(int(x) for x in re.findall(r"\d+",str(version)))
+
     def get_latest(self, device_id = None, dmg = False):
         self.u.head("Downloading Latest")
-        prods = sorted(self.mac_prods, key=lambda x:x['version'], reverse=True)
+        prods = sorted(self.mac_prods, key=lambda x:self.version_key(x['version']), reverse=True)
         if device_id:
             prod = next(p for p in prods if device_id.lower() in p["device_ids"])
             if not prod:
@@ -749,7 +753,7 @@ class gibMacOS:
         for n in self.version_names:
             v_dict[self.version_names[n]] = n
         n = v_dict.get(v, v)
-        for p in sorted(self.mac_prods, key=lambda x:x['version'], reverse=True):
+        for p in sorted(self.mac_prods, key=lambda x:self.version_key(x['version']), reverse=True):
             if build and p["build"] != build:
                 continue
             if device_id and device_id.lower() not in p["device_ids"]:
@@ -764,8 +768,9 @@ class gibMacOS:
             #
             # First check if p["version"] isn't " " or "1.0"
             if not pv in [" ","1.0"]:
-                # Have a real version - match this first
-                if pv.startswith(v):
+                # Have a real version - match this first, by whole components
+                # so 14.8.1 doesn't match 14.8.10
+                if pv == v or pv.startswith(v+"."):
                     self.download_prod(p, dmg)
                     return
             # Didn't match the version - or version was bad, let's check
